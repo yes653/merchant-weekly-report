@@ -1,0 +1,26 @@
+name: Supabase 每日备份
+
+# 作用：每天把 merchant_weekly / audit_weekly 两张表全量导出为 JSON + CSV，
+# 作为 Action 产物保存 90 天。数据库哪天再出问题，可以从这里直接拉回数据。
+
+on:
+  schedule:
+    - cron: '37 1 * * *' # 每天 09:37（北京时间）
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 导出数据
+        run: python3 scripts/export_supabase.py backup
+
+      - name: 上传备份产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ github.run_number }}-${{ github.run_attempt }}
+          path: backup/
+          retention-days: 90
