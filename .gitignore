@@ -1,0 +1,8 @@
+# 备份产物不入库（数据含姓名，避免被搜索引擎收录）
+_backup/
+backup/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

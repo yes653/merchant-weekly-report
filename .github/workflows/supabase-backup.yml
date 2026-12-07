@@ -1,11 +1,12 @@
-name: Supabase 每日备份
+name: Supabase 备份
 
-# 作用：每天把 merchant_weekly / audit_weekly 两张表全量导出为 JSON + CSV，
-# 作为 Action 产物保存 90 天。数据库哪天再出问题，可以从这里直接拉回数据。
+# 作用：每 6 小时把 merchant_weekly / audit_weekly 两张表全量导出为 JSON + CSV，
+# 作为 Action 产物保存 45 天。数据库哪天再出问题，可以从这里拉回数据。
+# 频率取 6 小时，是为了把「误删/误改后最多丢多少」压到 6 小时以内。
 
 on:
   schedule:
-    - cron: '37 1 * * *' # 每天 09:37（北京时间）
+    - cron: '37 */6 * * *' # 每天 01:37 / 07:37 / 13:37 / 19:37（北京时间）
   workflow_dispatch:
 
 jobs:
@@ -23,4 +24,4 @@ jobs:
         with:
           name: supabase-backup-${{ github.run_number }}-${{ github.run_attempt }}
           path: backup/
-          retention-days: 90
+          retention-days: 45

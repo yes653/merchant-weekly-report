@@ -14,8 +14,10 @@
 | `dashboard/supabase-config.js` | 数据库地址与匿名 key，前后台共用 |
 | `dashboard/supabase-migration.sql` | 建表语句（重建数据库时用） |
 | `scripts/export_supabase.py` | 全量导出脚本，产出 JSON + CSV |
+| `scripts/restore_supabase.py` | 回灌脚本，按 id 覆盖写回（默认只比对） |
+| `备份数据.cmd` | 双击即导出一份备份到 `_backup\` |
 | `.github/workflows/supabase-keepalive.yml` | 每日保活，避免免费项目被暂停 |
-| `.github/workflows/supabase-backup.yml` | 每日自动备份，产物保留 90 天 |
+| `.github/workflows/supabase-backup.yml` | 每 6 小时自动备份，产物保留 45 天 |
 
 数据存在 Supabase（项目 ref `kwweziavzfjavfrntqfr`），网页只是读它。后台提交即刻入库，不需要发版。
 
@@ -23,15 +25,36 @@
 
 **录入数据**：打开 admin.html → 选周次 / 填写人 → 填数字 → 提交，看板刷新即是新数据。
 
-**手动备份**（随时可做）：
+**备份（三种方式，任选一种）**：
+
+1. 双击仓库根目录的 `备份数据.cmd`，导出到 `_backup\`，文件名带时间戳；
+2. 命令行跑 `python scripts/export_supabase.py backup`；
+3. 什么都不做——Actions 里的 `Supabase 备份` 每 6 小时自动跑一次，产物保留 45 天。
+
+每次导出产生 4 个文件：原始 JSON（含 id，可用于回灌）、两份 CSV（Excel 可直接打开）、一份快照 JSON。
+
+## 数据安全
+
+| 防线 | 说明 |
+|---|---|
+| 自动备份 | 每 6 小时一次，产物留 45 天；误删或改错，最多丢 6 小时的数据 |
+| 本地副本 | 双击 `备份数据.cmd` 随时导出，`_backup\` 整个拷到移动硬盘或网盘就是异地副本 |
+| 可回灌 | `scripts/restore_supabase.py` 按 id 覆盖写回，默认只比对不写入 |
+| 防重复录入 | `dashboard/supabase-migration.sql` 里有唯一约束脚本，启用后同周同人无法重复入库 |
+
+### 回滚到某一份备份
 
 ```bash
-python scripts/export_supabase.py backup
+# 1. 先比对，不动数据（不加 --apply 就是 dry-run）
+python scripts/restore_supabase.py _backup\supabase_export_20261207_1538.json
+
+# 2. 确认差异无误后写入
+python scripts/restore_supabase.py _backup\supabase_export_20261207_1538.json --apply
 ```
 
-在 `backup/` 下生成两份 CSV、一份原始 JSON、一份与 `dashboard/data.json` 同结构的快照。
+写入按主键 `id` 覆盖，可重复执行；库里有、备份里没有的行不会被删掉（确实要删再加 `--prune`，谨慎使用）。
 
-**自动备份**：GitHub 仓库 → Actions → `Supabase 每日备份` → 选一次运行，下载 artifact 即为当天全量数据。
+2026-12-07 已实际演练：改掉一行数值 → 回灌 → 复核，库里数据与备份逐行一致，脚本可用。
 
 ## 故障处理
 
