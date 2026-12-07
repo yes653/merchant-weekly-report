@@ -15,7 +15,7 @@
 | `dashboard/supabase-migration.sql` | 建表语句（重建数据库时用） |
 | `scripts/export_supabase.py` | 全量导出脚本，产出 JSON + CSV |
 | `scripts/restore_supabase.py` | 回灌脚本，按 id 覆盖写回（默认只比对） |
-| `备份数据.cmd` | 双击即导出一份备份到 `_backup\` |
+| `备份数据.cmd` | 双击即导出一份备份到 `D:\商户周报备份\<时间戳>\` |
 | `.github/workflows/supabase-keepalive.yml` | 每日保活，避免免费项目被暂停 |
 | `.github/workflows/supabase-backup.yml` | 每天 20:37 自动备份，产物保留 90 天 |
 
@@ -27,7 +27,7 @@
 
 **备份（三种方式，任选一种）**：
 
-1. 双击仓库根目录的 `备份数据.cmd`，导出到 `_backup\`，文件名带时间戳；
+1. 双击仓库根目录的 `备份数据.cmd`，导出到 `D:\商户周报备份\<时间戳>\`，一次一个目录；
 2. 命令行跑 `python scripts/export_supabase.py backup`；
 3. 什么都不做——Actions 里的 `Supabase 备份` 每天 20:37 自动跑一次，产物保留 90 天。
 
@@ -38,7 +38,7 @@
 | 防线 | 说明 |
 |---|---|
 | 自动备份 | 每天 20:37 一次，产物留 90 天；误删或改错，最多丢一天的数据 |
-| 本地副本 | 双击 `备份数据.cmd` 随时导出，`_backup\` 整个拷到移动硬盘或网盘就是异地副本 |
+| 本地副本 | 双击 `备份数据.cmd` 随时导出到 `D:\商户周报备份\`，整个目录拷到移动硬盘或网盘就是异地副本 |
 | 可回灌 | `scripts/restore_supabase.py` 按 id 覆盖写回，默认只比对不写入 |
 | 防重复录入 | `dashboard/supabase-migration.sql` 里有唯一约束脚本，启用后同周同人无法重复入库 |
 
@@ -46,10 +46,10 @@
 
 ```bash
 # 1. 先比对，不动数据（不加 --apply 就是 dry-run）
-python scripts/restore_supabase.py _backup\supabase_export_20261207_1538.json
+python scripts/restore_supabase.py "D:\商户周报备份\20261207_1642\supabase_export_20261207_1642.json"
 
 # 2. 确认差异无误后写入
-python scripts/restore_supabase.py _backup\supabase_export_20261207_1538.json --apply
+python scripts/restore_supabase.py "D:\商户周报备份\20261207_1642\supabase_export_20261207_1642.json" --apply
 ```
 
 写入按主键 `id` 覆盖，可重复执行；库里有、备份里没有的行不会被删掉（确实要删再加 `--prune`，谨慎使用）。

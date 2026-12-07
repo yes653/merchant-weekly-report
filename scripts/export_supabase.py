@@ -96,9 +96,15 @@ def normalize(merchant, audit):
 
 
 def main():
-    outdir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "backup")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    flags = {a for a in sys.argv[1:] if a.startswith("--")}
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M")
+
+    outdir = args[0] if args else os.path.join(ROOT, "backup")
     if not os.path.isabs(outdir):
         outdir = os.path.join(ROOT, outdir)
+    if "--subdir" in flags:  # 每次导出单独一个时间戳子目录，便于整包拷贝
+        outdir = os.path.join(outdir, stamp)
     os.makedirs(outdir, exist_ok=True)
 
     url, key = read_config()
@@ -108,8 +114,6 @@ def main():
     audit = fetch(url, key, "audit_weekly")
     print("merchant_weekly:", len(merchant), "rows")
     print("audit_weekly:", len(audit), "rows")
-
-    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M")
 
     raw = {
         "exportedAt": datetime.datetime.now().isoformat(timespec="seconds"),
